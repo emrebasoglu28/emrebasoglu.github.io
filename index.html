@@ -1,243 +1,702 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
-<title>Connect Four</title>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://www.w3schools.com/w3css/5/w3.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Lato">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Montserrat">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-<style>
-body,h1,h2,h3,h4,h5,h6 {font-family: "Lato", sans-serif}
-.w3-bar,h1,button {font-family: "Montserrat", sans-serif}
-.fa-anchor,.fa-coffee {font-size:200px}
-.header-section {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    max-width: 1200px;
-    margin: auto;
-    background-color: #D3D3D3;
-    margin-top: 50px;
-  }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connect 4</title>
+    <style>
+        :root {
+            /* --- GENEL VE DÜZEN RENKLERİ --- */
+            --bg-gradient: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            --sidebar-bg: #ffffff;
+            --text-main: #263238;
+            --text-muted: #78909c;
+            --radius-lg: 24px;
+            --radius-md: 16px;
 
-  .header-image {
-    flex: 1;
-  }
+            /* --- OYUN RENKLERİ --- */
+            --board-color: #304ffe; 
+            --cell-bg: #eceff1; 
+            --player-red: #d32f2f;
+            --player-yellow: #fbc02d;
+            
+            --win-color: #2e7d32; 
+            --block-color: #ef6c00; 
+            --danger-color: #c62828;
+        }
 
-  .header-image img {
-    width: 100%;
-    height: auto;
-    display: block;
-  }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            user-select: none;
+            overflow: hidden;
+        }
 
-  .header-content {
-    flex: 1;
-    padding: 60px;
-  }
+        /* --- ANA DÜZEN --- */
+        .game-container {
+            display: flex;
+            flex-direction: row;
+            gap: 40px;
+            width: 100%;
+            max-width: 1000px;
+            height: 90vh;
+            max-height: 700px;
+            align-items: center;
+            justify-content: center;
+        }
 
-  .category {
-    background-color: #e0e0e0;
-    display: inline-block;
-    padding: 5px 10px;
-    border-radius: 4px;
-    text-transform: uppercase;
-    font-size: 0.9em;
-    color: #333;
-  }
+        /* --- SOL PANEL --- */
+        .sidebar {
+            background: var(--sidebar-bg);
+            width: 320px;
+            padding: 30px;
+            border-radius: var(--radius-lg);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: 100%;
+            max-height: 550px;
+            box-sizing: border-box;
+            position: relative;
+            z-index: 10;
+        }
 
-  .header-content h1 {
-    font-size: 2.8em;
-    margin: 20px 0;
-    color: #1a1a1a;
-  }
+        .title-area h1 {
+            font-size: 2.2rem;
+            margin: 0 0 5px 0;
+            color: #1a237e;
+            letter-spacing: -1px;
+        }
+        .title-area p {
+            margin: 0;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
 
-  .meta-info {
-    font-size: 0.9em;
-    color: #555;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
+        .scores-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin: 20px 0;
+        }
 
-  .meta-info span {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-  }
-</style>
+        .player-card {
+            background: #f7f9fc;
+            border-radius: var(--radius-md);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .player-info { display: flex; flex-direction: column; }
+        .player-name { font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        .player-score { font-size: 1.8rem; font-weight: 800; line-height: 1.1; color: var(--text-main); }
+
+        .player-dot {
+            width: 15px; height: 15px; border-radius: 50%;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .p-red .player-dot { background: var(--player-red); }
+        .p-yellow .player-dot { background: var(--player-yellow); }
+
+        .player-card.active { background: #fff; transform: scale(1.05); box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .player-card.p-red.active { border-color: var(--player-red); }
+        .player-card.p-yellow.active { border-color: var(--player-yellow); }
+        
+        .bonus-badge {
+            position: absolute; right: 0; top: 0; background: var(--block-color); color: white;
+            font-size: 0.6rem; font-weight: bold; padding: 2px 8px; border-bottom-left-radius: 8px;
+            opacity: 0; transition: opacity 0.3s;
+        }
+
+        .controls-area { display: flex; flex-direction: column; gap: 10px; }
+        .custom-select {
+            padding: 12px; border-radius: 12px; border: 1px solid #eceff1; background: #f7f9fc;
+            color: var(--text-main); font-weight: 600; font-size: 0.9rem; cursor: pointer; outline: none;
+            transition: border-color 0.2s; width: 100%;
+        }
+        .custom-select:hover { border-color: #b0bec5; }
+        .custom-select:focus { border-color: #1a237e; background: #fff; }
+
+        .btn-reset {
+            background: linear-gradient(135deg, #1a237e 0%, #3949ab 100%); color: white; border: none;
+            padding: 15px; border-radius: 12px; font-weight: 600; font-size: 1rem; cursor: pointer;
+            box-shadow: 0 5px 15px rgba(26, 35, 126, 0.3); transition: transform 0.2s, box-shadow 0.2s; width: 100%;
+        }
+        .btn-reset:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(26, 35, 126, 0.4); }
+        .btn-reset:active { transform: translateY(1px); }
+
+        /* --- SAĞ TARAF --- */
+        .board-container {
+            display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative;
+        }
+
+        #status-pill {
+            background: white; padding: 8px 20px; border-radius: 50px; font-weight: 700;
+            color: var(--text-main); box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin-bottom: 20px;
+            font-size: 1rem; transition: all 0.3s; opacity: 1;
+        }
+
+        .board {
+            background-color: var(--board-color);
+            padding: 15px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(48, 79, 254, 0.3);
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 12px;
+            position: relative;
+        }
+
+        .cell {
+            width: 65px;
+            height: 65px;
+            background-color: var(--cell-bg);
+            border-radius: 50%;
+            cursor: pointer;
+            position: relative;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .piece {
+            width: 65px; height: 65px; border-radius: 50%; position: absolute; top: 0; left: 0;
+            z-index: 2; transform: scale(0); animation: dropIn 0.5s cubic-bezier(0.5, 0, 0.5, 1) forwards;
+            box-shadow: inset -3px -3px 8px rgba(0,0,0,0.2), 0 3px 8px rgba(0,0,0,0.2);
+        }
+
+        .piece.red { background: radial-gradient(circle at 35% 35%, #ef9a9a, var(--player-red)); }
+        .piece.yellow { background: radial-gradient(circle at 35% 35%, #fff59d, var(--player-yellow)); }
+
+        @keyframes dropIn {
+            0% { transform: translateY(-300px) scale(1); opacity: 0; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        /* İPUÇLARI (GHOST) */
+        .ghost {
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            position: absolute;
+            z-index: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+            pointer-events: none;
+            background-color: rgba(255,255,255,0.5);
+            border: 2px dashed #90a4ae;
+            color: #455a64;
+        }
+
+        .ghost.red-hint { background-color: rgba(211, 47, 47, 0.1); border-color: var(--player-red); color: var(--player-red); }
+        .ghost.yellow-hint { background-color: rgba(251, 192, 45, 0.1); border-color: #fbc02d; color: #f57f17; }
+        
+        .ghost.ghost-win { border-style: solid; border-width: 3px; border-color: var(--win-color) !important; color: var(--win-color) !important; background-color: #e8f5e9 !important; }
+        .ghost.ghost-block { border-style: solid; border-width: 3px; border-color: var(--block-color) !important; color: var(--block-color) !important; background-color: #fff3e0 !important; }
+        .ghost.ghost-danger { border-style: solid; border-width: 3px; border-color: var(--danger-color) !important; color: var(--danger-color) !important; background-color: #ffebee !important; font-size: 0.9rem; }
+
+        @media (max-width: 900px) {
+            body { overflow-y: auto; padding: 10px; display: block; }
+            .game-container { flex-direction: column; height: auto; max-height: none; gap: 20px; }
+            .sidebar { width: 100%; max-width: 500px; padding: 20px; height: auto; }
+            .scores-wrapper { flex-direction: row; gap: 10px; }
+            .player-card { flex: 1; padding: 10px; }
+            .cell, .piece { width: 45px; height: 45px; }
+            .ghost { width: 35px; height: 35px; font-size: 0.8rem; }
+            .board { padding: 10px; gap: 8px; }
+            .title-area h1 { font-size: 1.5rem; }
+        }
+
+    </style>
 </head>
 <body>
 
+    <div class="game-container">
+        
+        <div class="sidebar">
+            <div class="title-area">
+                <h1>Connect 4</h1>
+                <p>Hedef: 4 taşı yan yana getir.</p>
+            </div>
 
-<!-- Header -->
-<section class="header-section">
-  <div class="header-image">
-    <img src="https://emrebasoglu28.github.io/assets/images/connect.jpg" alt="Connect 4 Oyunu">
-  </div>
+            <div class="scores-wrapper">
+                <div class="player-card p-red active" id="card-red">
+                    <div class="player-info">
+                        <span class="player-name">Sen (Kırmızı)</span>
+                        <span class="player-score" id="score-red">0</span>
+                    </div>
+                    <div class="player-dot"></div>
+                    <div id="bonus-red" class="bonus-badge">BLOK +30</div>
+                </div>
 
-  <div class="header-content">
-    <h1>Connect Four</h1>
-    <div class="meta-info">
-      <span>📅 31 Ekim 2025</span>
-      <span>👤 Emre Başoğlu</span>
-    </div>
-  </div>
-</section>
+                <div class="player-card p-yellow" id="card-yellow">
+                    <div class="player-info">
+                        <span class="player-name" id="yellow-name">Bilgisayar</span>
+                        <span class="player-score" id="score-yellow">0</span>
+                    </div>
+                    <div class="player-dot"></div>
+                    <div id="bonus-yellow" class="bonus-badge">BLOK +30</div>
+                </div>
+            </div>
 
-<!-- First Grid -->
-<div class="w3-row-padding w3-padding-64 w3-container">
-  <div class="w3-content">
-    <div class="w3-twothird">
-      <h1>Tanım</h1>
-      <h5 class="w3-padding-16"></h5>
+            <div class="controls-area">
+                <select id="gameMode" class="custom-select" onchange="resetGame()">
+                    <option value="pvc">Bilgisayara Karşı</option>
+                    <option value="pvp">2 Kişilik</option>
+                </select>
 
-      <p class="w3-text-grey">Connect Four, iki oyuncunun kendi renklerindeki parçaları 6 sıra ve 7 sütundan oluşan dikey bir tahtaya bırakarak oynadığı klasik bir strateji oyunudur. 
-      Oyunun amacı, oyunculardan birinin kendi rengindeki dört parçayı yatay, dikey veya çapraz olarak art arda dizmeyi başaran ilk kişi olmasıdır. 
-      Basit kurallara sahip olmasına rağmen, oyun derin bir düşünme, dikkatli planlama ve stratejik hamleler gerektirir.</p>
-    </div>
+                <div id="difficulty-wrapper" style="width: 100%;">
+                    <select id="difficulty" class="custom-select" onchange="resetGame()">
+                        <option value="easy">Zorluk: Kolay</option>
+                        <option value="normal" selected>Zorluk: Normal</option>
+                        <option value="hard">Zorluk: Zor</option>
+                    </select>
+                </div>
 
-  </div>
-</div>
+                <button class="btn-reset" onclick="resetGame()">Yeni Oyun Başlat</button>
+            </div>
+        </div>
 
-<!-- Second Grid -->
-<div class="w3-row-padding w3-light-grey w3-padding-64 w3-container">
-  <div class="w3-content">
-
-    <div class="w3-twothird">
-      <h1>Tarihçe</h1>
-      <h5 class="w3-padding-16"></h5>
-
-      <p class="w3-text-grey">1970’lerde, masa oyunu efsanesi olan Howard Wexler, hem anlaşılması kolay hem de ustalaşması zor bir oyun yaratmak için Ned Strongin ile işbirliği yaptı. 
-      Wexler ve Strongin, şanstan çok strateji gerektiren ve oyunculara en zorlu mücadeleyi sunan Connect Four oyununu tasarladılar. </p>
-      <p class="w3-text-grey">Oyun ilk olarak Şubat 1974’te Milton Bradley tarafından piyasaya sürüldü ve kısa sürede büyük ilgi gördü. Basit kuralları küçük oyuncuların kolayca kavramasını sağlarken, derinliği ve stratejisi yetişkinleri de kendine bağladı. 
-      Yıllar içerisinde popülerleşen oyunun gerçek boyutlu versiyonlarının yanı sıra yapay zekaya karşı oynanılan çevrimiçi versiyonları da ortaya çıktı. </p>
-    </div>
-  </div>
-</div>
-
-<!-- First Grid -->
-<div class="w3-row-padding w3-padding-64 w3-container">
-  <div class="w3-content">
-    <div class="w3-twothird">
-      <h1>Connect Four Nasıl Oynanır?</h1>
-      <h5 class="w3-padding-16"></h5>
-
-      <p class="w3-text-grey">Connect Four’un kuralları oldukça basittir. Oyun tahtası başlangıçta boş olan 6 satır ve 7 sütundan oluşur. 
-      Oyuncular, genellikle kırmızı ve sarı olan taşlardan birini seçer. Oyuncular sırayla bir sütun seçerek taşlarını bırakırlar. 
-      Taş, o sütundaki en altta boş olan pozisyona düşer. Her sütun taş atıldıkça alttan yukarı dolar.</p>
-      <p class="w3-text-grey">Oyunun amacı, kendi renkli taşlarını yatay, dikey veya çapraz olarak art arda dört tane dizmektir. Bunu başaran ilk oyuncu oyunu kazanır. 
-      Tahta dolduğunda, kazanan olmazsa oyun berabere biter.</p>
-      <p class="w3-text-grey">Oyun sadece sırası gelen oyuncunun taş yerleştirmesinden ibaret değildir. 
-      Başarılı olmak için dört taşı birleştirmeye çalışırken aynı zamanda rakibin hamlelerini tahmin edip engellemek gerekir. 
-      Kazanmak için birkaç hamle sonrasını düşünmek ve strateji geliştirmek gerekir.</p>
+        <div class="board-container">
+            <div id="status-pill">Sıra Sende</div>
+            <div class="board" id="board" onmouseleave="clearGhost()"></div>
+        </div>
 
     </div>
 
-  </div>
-</div>
+    <script>
+        const ROWS = 6;
+        const COLS = 7;
+        const PLAYER_RED = 1; 
+        const PLAYER_YELLOW = 2;
 
-<!-- Second Grid -->
-<div class="w3-row-padding w3-light-grey w3-padding-64 w3-container">
-  <div class="w3-content">
+        const SCORE_MATRIX = [
+            [3, 4, 5, 7, 5, 4, 3],
+            [4, 6, 8, 10, 8, 6, 4],
+            [5, 8, 11, 13, 11, 8, 5],
+            [5, 8, 11, 13, 11, 8, 5],
+            [4, 6, 8, 10, 8, 6, 4],
+            [3, 4, 5, 7, 5, 4, 3] 
+        ];
 
-    <div class="w3-twothird">
-      <h1>Kazanma Stratejileri</h1>
-      <h5 class="w3-padding-16"></h5>
+        let board = [];
+        let currPlayer = PLAYER_RED;
+        let gameActive = true;
+        let gameMode = 'pvc';
+        let scores = { [PLAYER_RED]: 0, [PLAYER_YELLOW]: 0 };
 
-      <p class="w3-text-grey">Connect Four oyunu, oyuncuların tam bilgiye sahip olduğu bir oyundur. Her oyuncu, daha önce yapılan tüm hamleler hakkında tam bilgiye ve gelecekteki olasılıkları öngörme yeteneğine sahiptir. 
-      Connect Four, bir oyuncunun elde ettiği her avantajın diğer oyuncunun kaybına doğrudan karşılık geldiği sıfır toplamlı bir oyun olarak nitelendirilir. </p>
-      <p class="w3-text-grey">Oyun ilk olarak 1 Ekim 1988’de James Dow Allen ve 16 Ekim 1988’de Victor Allis tarafından çözülmüştür. James Dow Allen, çalışmasıyla ilk oyuncunun doğru hamlelerle kazanabileceğini göstermiştir. Victor Allis, çalışmasında oyunu kazanmak için dokuz temel stratejik kavram belirlemiştir. 
-      Bu stratejiler, kazanan pozisyonlara ulaşmak için kullanılan sistematik yöntemlerdir. Her seferinde kazanmak garanti olmasa da yardımcı olabilecek bazı taktikler vardır.</p>
-      <h5 class="w3-padding-16">1.Birinci oyuncu olun</h5>
-      <p class="w3-text-grey">Oyuncular sırayla oynadıkları için ilk hamleyi yapmak, oyunu yönlendirebileceğiniz anlamına gelir. İlk oyuncu mükemmel bir oyun oynarsa kazanması garantidir. 
-      Mükemmel bir oyun oynamak, oyun taşını her zaman sadece kendine avantaj sağlayacak bir yere bırakmakla kalmayıp, diğer oyuncunun son hamlesiyle elde ettiği avantajı da ortadan kaldırmak (veya sıfırlamak) anlamına gelir.</p>
-      <h5 class="w3-padding-16">2.Alt sıranın ortasından başlayın</h5>
-      <p class="w3-text-grey">Birinci oyuncuysanız, ilk hamleniz ilk taşınızı alt sıranın ortasına yerleştirmek olmalıdır. 
-      Tahtadaki nokta sayısı sınırlıdır ve kazanma yolları da sınırlıdır. 
-      Ortaya yerleştirilen taş, tüm olası yönlerde birleştirme yapmanızı sağlar. Bu da onu en iyi ilk hamle yapar.</p>
-      <h5 class="w3-padding-16">3.İkinci oyuncu olarak uygun şekilde tepki verin</h5>
-      <p class="w3-text-grey">Birinci oyuncu ilk taşını ortaya yerleştirirse, ikinci oyuncu genellikle taşını ortadaki taşın hemen üzerine yerleştirir. 
-      Ancak, ikinci oyuncuysanız, bunu yapma dürtüsüne direnip, bunun yerine ilk hamlenizi ortadaki taşın hemen yanındaki iki noktadan birine yapmanız daha iyi olacaktır. Victor Allis'e göre, bu strateji birinci oyuncuyu kendi taşını ortadaki taşının hemen üzerine yerleştirmeye ikna etme şansını artırır. Bu durumda, ikinci taşınızı bunun hemen üzerine yerleştirmelisiniz. 
-      Victor Allis, bunu yapmanın galibiyetle sonuçlanmayabileceğini, ancak oyun alanını eşitleyerek beraberliğin mümkün olacağını belirtiyor.</p>
-      <h5 class="w3-padding-16">4.Ortadaki sütuna odaklanın</h5>
-      <p class="w3-text-grey">Dörtlü bir sıra oluşturmak için yedi sütun ve altı satır olduğundan, tüm yatay dörtlü sıraların ortasında bir taş bulunur. 
-      Yatay, dörtlü bir sıra oluşturulabilecek üç yönden biri olduğundan, ortayı kontrol etmeden kazanmanız zordur. 
-      Oyuncular orta sütunu kendi taşlarıyla doldurarak kazanma şansını arttırabilir. </p>
-      <h5 class="w3-padding-16">5.Stratejik bir ikinci hamle yapın</h5>
-      <p class="w3-text-grey">Eğer birinci oyuncuysanız ve ilk taşınızı ortaya yerleştirdiyseniz, rakibinizin ilk hamlesi muhtemelen doğrudan üstüne bir taş yerleştirme olacaktır. 
-      Eğer durum böyleyse, birinci oyuncu olarak içgüdünüz ikinci taşı tam onun üstüne yerleştirmek olabilir. Bunun yerine, daha stratejik bir hamle yapabilirsiniz. 
-      Bir sonraki taşınızı en soldaki veya en sağdaki sütuna yerleştirmek. Bu sayede, ızgara oluştukça, çapraz dörtlü sıra oluşturma fırsatı olabilir. </p>
-      <h5 class="w3-padding-16">6.Tehditlerinizi çatallandırın</h5>
-      <p class="w3-text-grey">Connect Four terminolojisinde, üç taş yan yana dizildiğinde buna “büyük tehdit” denir; bu, sütunların dikey doğası nedeniyle hattı tamamlamak birkaç hamle gerektirse bile geçerlidir. 
-      “Bitişik tehdit çifti ” ise, en az bir taşla birbirine bağlı iki büyük tehdidi ifade eder. 
-      Bitişik tehdit çifti oluşturmak, yani tehditleri çatallandırmak, oyunu hızlı kazanmanın yollarından biridir. En çok tercih edilen çatallardan biri “7 şekli tuzağı” olarak bilinir. Bu taktik sayesinde oyuncu, taşlarıyla yedi şeklinde bir formasyon oluşturur. 
-      Bu formasyon, üç taşın çapraz bir çizgide dizilmesi ve en üstteki taşın aynı zamanda üç taşlık yatay bir çizginin parçası olmasıyla oluşur. 
-      Eğer bu hamle oyun tahtasının ortasında ve herhangi bir yönde uygulanırsa, oyuncuya birden fazla kazanma fırsatı sunar ve rakibin bunu engellemesi çok zor, hatta imkansız olabilir. </p>
+        const boardElement = document.getElementById('board');
+        const scoreRedEl = document.getElementById('score-red');
+        const scoreYellowEl = document.getElementById('score-yellow');
+        const statusEl = document.getElementById('status-pill');
+        const cardRed = document.getElementById('card-red');
+        const cardYellow = document.getElementById('card-yellow');
+        const difficultyWrapper = document.getElementById('difficulty-wrapper');
+        const bonusRedEl = document.getElementById('bonus-red');
+        const bonusYellowEl = document.getElementById('bonus-yellow');
 
-      <h5 class="w3-padding-16">7.Dikkatlice gözlemleyin ve ileriyi düşünün</h5>
-      <p class="w3-text-grey">Connect Four oyununu kazanmak için oyun tahtasını dikkatle takip etmek kritik öneme sahiptir, çünkü dört taşın aynı hizaya gelmesi her yönde gerçekleşebilir ve tehditler çok hızlı bir şekilde birikir. 
-      Mükemmel bir oyun oynamak, rakibinizin oluşturduğu tüm tehditlere karşı savunma yapmayı gerektirir. Bu tehditler arasında büyük tehditler olduğu kadar, küçük tehditler de bulunur. 
-      Küçük tehdit, arada boşluk bulunan üç taşlık bir dizilimde, iki taşın yan yana olması durumudur. Yani, eğer aradaki boşluk doldurulursa, üç taş bir hizaya gelecektir. 
-      İleriye dönük düşünürseniz, bu boşluğu hemen kapatmak istersiniz. Benzer şekilde, eğer rakibiniz iki taşı yan yana yerleştirmiş ve her iki yanında da birer boşluk bırakmışsa, önceden düşünmek size bu dizilimi en az bir tarafından engellemeniz gerektiğini söyler. Aksi halde, rakibiniz o boşluklardan herhangi birine taş koyarak üçlü bir sıra oluşturabilir. 
-      Bu durumda, bir sonraki hamlede yalnızca bir tarafı savunabilirsiniz, bu da kaybetmenize yol açar.</p>
+        function initGame() {
+            board = Array(ROWS).fill().map(() => Array(COLS).fill(0));
+            createBoardHTML();
+            gameActive = true;
+            currPlayer = PLAYER_RED;
+            scores[PLAYER_RED] = 0;
+            scores[PLAYER_YELLOW] = 0;
+            gameMode = document.getElementById('gameMode').value;
+            
+            bonusRedEl.style.opacity = 0;
+            bonusYellowEl.style.opacity = 0;
+            
+            statusEl.innerText = "Oyun Başladı - Sıra Kırmızıda";
+            statusEl.style.color = "var(--text-main)";
 
-    </div>
+            document.getElementById('yellow-name').innerText = gameMode === 'pvc' ? "BİLGİSAYAR" : "SARI OYUNCU";
+            
+            if (gameMode === 'pvp') {
+                difficultyWrapper.style.display = 'none';
+            } else {
+                difficultyWrapper.style.display = 'block';
+            }
+            
+            updateUI();
+        }
 
-  </div>
+        function createBoardHTML() {
+            boardElement.innerHTML = '';
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const cell = document.createElement('div');
+                    cell.classList.add('cell');
+                    cell.dataset.c = c;
+                    cell.id = `cell-${r}-${c}`;
+                    
+                    cell.onclick = () => handleHumanClick(c);
+                    cell.onmouseenter = () => showGhost(c);
+                    
+                    boardElement.appendChild(cell);
+                }
+            }
+        }
 
-</div>
-<!-- First Grid -->
-<div class="w3-row-padding w3-padding-64 w3-container">
-  <div class="w3-content">
-    <div class="w3-twothird">
-      <h1>Connect Four Ve Kullanılan Algoritmalar</h1>
-      <h5 class="w3-padding-16">1.Minimax Algoritması </h5>
+        // --- GHOST VE OYUN MANTIĞI ---
+        function showGhost(col) {
+            if (!gameActive) return;
+            if (gameMode === 'pvc' && currPlayer === PLAYER_YELLOW) return; 
 
-      <p class="w3-text-grey">Minimax algoritması, oyun teorisinde en çok kullanılan stratejik karar alma yöntemlerinden biridir. 
-      Özellikle Connect Four gibi sıfır toplamlı oyunlarda son derece etkilidir.</p>
-      <p class="w3-text-grey">Minimax algoritması, mevcut oyun durumundan kaynaklanan tüm olası gelecekteki oyun durumlarını değerlendirerek çalışır. 
-      Algoritma, maksimize eden oyuncunun (hamle sırası kendisinde olan oyuncu) ve minimize eden oyuncunun (rakip) hamlelerini simüle eder ve en kötü senaryoda potansiyel kaybı en aza indirmeyi hedefler.</p>
-      <p class="w3-text-grey">Connect Four’da her oyuncu taşını yedi farklı sütundan birine bırakabileceği için, dallanma faktörü yüksektir ve tam derinlikte analiz yapmak oldukça yoğundur. 
-      Bu nedenle analiz genellikle belirli bir derinliğe kadar yapılır.</p>
-      <p class="w3-text-grey">Algoritma, tüm olası hamle dizilerini ve bu dizilerin sonuçlarını (kazanma, kaybetme veya beraberlik) değerlendirdikten sonra, rakibin de en iyi şekilde oynadığını varsayarak minimum kazancı maksimize eden hamleyi seçer.</p>
-      
-      <h5 class="w3-padding-16">2.Alpha-Beta Budama Algoritması </h5>
+            clearGhost();
 
-      <p class="w3-text-grey">Alpha-Beta Budama, Connect Four gibi oyunlarda karar verme süreçlerinin verimliliğini artırmak için Minimax algoritmasıyla birlikte kullanılan temel bir optimizasyon tekniğidir. 
-      Bu yöntem, karar ağacında değerlendirilmesi gereken düğüm sayısını önemli ölçüde azaltarak, hesaplama yükünü düşürür ve bunu oyun stratejisinin etkinliğinden ödün vermeden yapar.</p>
-      <p class="w3-text-grey">Alpha-Beta Budama’nın temel fikri, karar ağacındaki bazı dalların nihai kararı etkileme ihtimalinin olmadığının anlaşılmasıyla birlikte bu dalları daha fazla incelememektir. Bu işlem, iki değerin korunmasıyla gerçekleştirilir. 
-      Alpha değeri, maksimize eden oyuncunun (hamle sırası kendisinde olan oyuncu) garanti ettiği minimum puanı; Beta değeri, minimize eden oyuncunun (rakip) garanti ettiği maksimum puanı temsil eder. </p>
-      <p class="w3-text-grey">Algoritma, oyun ağacını derinlik öncelikli olarak araştırırken, alpha değeri maksimize edici oyuncu için kök düğüme giden yoldaki en iyi seçeneği takip eder. 
-      Eğer bir hamle, alpha değerinden daha kötü bir sonuç doğuruyorsa, maksimize edici oyuncu bu hamleyi hiçbir zaman seçmeyeceği için o dal budanabilir.</p>
-      <p class="w3-text-grey">Benzer şekilde, beta değeri minimize edici oyuncunun garanti ettiği en iyi sonucu temsil eder. 
-      Eğer minimize edici oyuncu, mevcut betadan daha iyi bir sonuç sağlayabiliyorsa, alternatif hamlelerin daha fazla araştırılmasına gerek kalmaz; çünkü rasyonel bir rakip, maksimize edici oyuncunun bu değerden daha iyi bir skor elde etmesine izin vermeyecektir.</p>
-      <p class="w3-text-grey">Bu şekilde dalların erkenden elenmesi, değerlendirilmesi gereken düğüm sayısını ciddi ölçüde azaltır;
-        böylece karar verme süreci hızlanır ve hesaplama yükü azalır.</p>
-    </div>
+            const row = getNextOpenRow(board, col);
+            if (row !== -1) {
+                const cell = document.getElementById(`cell-${row}-${col}`);
+                let points = SCORE_MATRIX[row][col];
+                let isWin = false;
+                let isBlock = false;
+                let isDanger = false; 
 
-  </div>
-</div>
+                board[row][col] = currPlayer; 
+                if (checkWin(board, currPlayer)) {
+                    points += 50; 
+                    isWin = true;
+                } else {
+                    const opponent = (currPlayer === PLAYER_RED) ? PLAYER_YELLOW : PLAYER_RED;
+                    for (let c = 0; c < COLS; c++) {
+                        let r_opp = getNextOpenRow(board, c);
+                        if (r_opp !== -1) {
+                            board[r_opp][c] = opponent; 
+                            if (checkWin(board, opponent)) {
+                                isDanger = true; 
+                            }
+                            board[r_opp][c] = 0; 
+                            if (isDanger) break;
+                        }
+                    }
+                }
+                board[row][col] = 0; 
 
+                if (!isWin && !isDanger) {
+                    const opponent = (currPlayer === PLAYER_RED) ? PLAYER_YELLOW : PLAYER_RED;
+                    board[row][col] = opponent; 
+                    if (checkWin(board, opponent)) {
+                        points += 30; 
+                        isBlock = true;
+                    }
+                    board[row][col] = 0; 
+                }
+                
+                const ghost = document.createElement('div');
+                ghost.classList.add('ghost');
+                ghost.classList.add(currPlayer === PLAYER_RED ? 'red-hint' : 'yellow-hint');
+                
+                if (isWin) {
+                    ghost.classList.add('ghost-win');
+                    ghost.innerText = "+" + points; 
+                }
+                else if (isDanger) {
+                    ghost.classList.add('ghost-danger');
+                    ghost.innerText = "RİSK!"; 
+                }
+                else if (isBlock) {
+                    ghost.classList.add('ghost-block');
+                    ghost.innerText = "+" + points; 
+                } else {
+                    ghost.innerText = "+" + points; 
+                }
+                
+                cell.appendChild(ghost);
+            }
+        }
 
-<div class="w3-container w3-black w3-center w3-opacity w3-padding-64">
-    
-</div>
+        function clearGhost() {
+            const ghosts = document.querySelectorAll('.ghost');
+            ghosts.forEach(g => g.remove());
+        }
 
+        function handleHumanClick(col) {
+            if (!gameActive) return;
+            if (gameMode === 'pvc' && currPlayer === PLAYER_YELLOW) return;
+            makeMove(col);
+        }
 
+        function makeMove(col) {
+            const row = getNextOpenRow(board, col);
+            if (row === -1) return;
 
-<script>
-// Used to toggle the menu on small screens when clicking on the menu button
-function myFunction() {
-  var x = document.getElementById("navDemo");
-  if (x.className.indexOf("w3-show") == -1) {
-    x.className += " w3-show";
-  } else { 
-    x.className = x.className.replace(" w3-show", "");
-  }
-}
-</script>
+            clearGhost();
 
+            let blockBonus = 0;
+            const opponent = (currPlayer === PLAYER_RED) ? PLAYER_YELLOW : PLAYER_RED;
+            
+            board[row][col] = opponent;
+            if (checkWin(board, opponent)) {
+                blockBonus = 30; 
+                showBonusIndicator(currPlayer); 
+            }
+            board[row][col] = 0; 
+
+            board[row][col] = currPlayer;
+            
+            const positionPoints = SCORE_MATRIX[row][col];
+            scores[currPlayer] += (positionPoints + blockBonus);
+
+            animateDrop(row, col, currPlayer);
+
+            if (checkWin(board, currPlayer)) {
+                gameActive = false;
+                statusEl.innerText = (currPlayer === PLAYER_RED ? "KIRMIZI" : "SARI") + " KAZANDI! (+50 Puan)";
+                statusEl.style.color = currPlayer === PLAYER_RED ? "var(--player-red)" : "var(--player-yellow)";
+                scores[currPlayer] += 50; 
+                updateUI();
+                return;
+            }
+
+            if (checkDraw(board)) {
+                gameActive = false;
+                statusEl.innerText = "BERABERE!";
+                updateUI();
+                return;
+            }
+
+            currPlayer = (currPlayer === PLAYER_RED) ? PLAYER_YELLOW : PLAYER_RED;
+            updateUI();
+
+            if (gameActive && gameMode === 'pvc' && currPlayer === PLAYER_YELLOW) {
+                // Bilgisayar hamlesi için biraz gecikme (düşünüyormuş gibi)
+                setTimeout(computerMove, 500);
+            } else {
+                const hoveredCell = document.querySelector('.cell:hover');
+                if(hoveredCell) {
+                    showGhost(parseInt(hoveredCell.dataset.c));
+                }
+            }
+        }
+
+        function animateDrop(row, col, player) {
+            const cell = document.getElementById(`cell-${row}-${col}`);
+            const piece = document.createElement('div');
+            piece.classList.add('piece', player === PLAYER_RED ? 'red' : 'yellow');
+            cell.appendChild(piece);
+        }
+
+        function showBonusIndicator(player) {
+            const indicator = player === PLAYER_RED ? bonusRedEl : bonusYellowEl;
+            indicator.style.opacity = 1;
+            setTimeout(() => {
+                indicator.style.opacity = 0;
+            }, 2000);
+        }
+
+        function updateUI() {
+            scoreRedEl.innerText = scores[PLAYER_RED];
+            scoreYellowEl.innerText = scores[PLAYER_YELLOW];
+
+            cardRed.classList.toggle('active', currPlayer === PLAYER_RED && gameActive);
+            cardYellow.classList.toggle('active', currPlayer === PLAYER_YELLOW && gameActive);
+
+            if (gameActive) {
+                statusEl.innerText = currPlayer === PLAYER_RED ? "Sıra Sende (Kırmızı)" : "Sıra Karşıda (Sarı)";
+                statusEl.style.color = currPlayer === PLAYER_RED ? "var(--player-red)" : "#f57f17";
+            }
+        }
+
+        // --- GELİŞMİŞ YAPAY ZEKA ---
+        function computerMove() {
+            const difficulty = document.getElementById('difficulty').value;
+
+            // Fırsat varsa kazan (Tüm modlar için)
+            let winMove = findWinningMove(PLAYER_YELLOW);
+            if (winMove !== -1) { makeMove(winMove); return; }
+
+            if (difficulty === 'easy') {
+                // Kolay: Sadece puan tablosuna bakar, tehlikeleri görmez.
+                let bestMove = getBestScoreMove();
+                makeMove(bestMove);
+            } 
+            else if (difficulty === 'normal') {
+                // NORMAL = ESKİ ZOR (Derinlik 4)
+                // 4 Hamle sonrasını hesaplar, iyi oynar ama yenilebilir.
+                let bestCol = minimax(board, 4, -Infinity, Infinity, true).column;
+                
+                if (bestCol === undefined || getNextOpenRow(board, bestCol) === -1) {
+                    let blockMove = findWinningMove(PLAYER_RED);
+                    if (blockMove !== -1) { makeMove(blockMove); return; }
+                    bestCol = getBestScoreMove();
+                }
+                makeMove(bestCol);
+            } 
+            else if (difficulty === 'hard') {
+                // ZOR = ÇOK ZOR (Derinlik 6 + Alpha Beta)
+                // 6 Hamle sonrasını hesaplar. Çok güçlüdür.
+                let bestCol = minimax(board, 6, -Infinity, Infinity, true).column;
+                
+                if (bestCol === undefined || getNextOpenRow(board, bestCol) === -1) {
+                    let blockMove = findWinningMove(PLAYER_RED);
+                    if (blockMove !== -1) { makeMove(blockMove); return; }
+                    bestCol = getBestScoreMove();
+                }
+                makeMove(bestCol);
+            }
+        }
+
+        // Alpha-Beta Pruning ile Optimize Edilmiş Minimax
+        function minimax(tempBoard, depth, alpha, beta, maximizingPlayer) {
+            let validLocations = getValidLocations(tempBoard);
+            let isTerminal = checkWin(tempBoard, PLAYER_RED) || checkWin(tempBoard, PLAYER_YELLOW) || checkDraw(tempBoard);
+
+            if (depth === 0 || isTerminal) {
+                if (isTerminal) {
+                    if (checkWin(tempBoard, PLAYER_YELLOW)) return { score: 10000000 };
+                    if (checkWin(tempBoard, PLAYER_RED)) return { score: -10000000 };
+                    return { score: 0 };
+                } else {
+                    return { score: evaluateBoard(tempBoard, PLAYER_YELLOW) };
+                }
+            }
+
+            if (maximizingPlayer) {
+                let value = -Infinity;
+                let column = validLocations[Math.floor(Math.random() * validLocations.length)];
+                for (let col of validLocations) {
+                    let row = getNextOpenRow(tempBoard, col);
+                    let copyBoard = tempBoard.map(arr => arr.slice());
+                    copyBoard[row][col] = PLAYER_YELLOW;
+                    
+                    let newScore = minimax(copyBoard, depth - 1, alpha, beta, false).score;
+                    
+                    if (newScore > value) {
+                        value = newScore;
+                        column = col;
+                    }
+                    alpha = Math.max(alpha, value);
+                    if (alpha >= beta) break; // Budama (Gereksiz dalları kes)
+                }
+                return { column: column, score: value };
+            } else { 
+                let value = Infinity;
+                let column = validLocations[Math.floor(Math.random() * validLocations.length)];
+                for (let col of validLocations) {
+                    let row = getNextOpenRow(tempBoard, col);
+                    let copyBoard = tempBoard.map(arr => arr.slice());
+                    copyBoard[row][col] = PLAYER_RED;
+                    
+                    let newScore = minimax(copyBoard, depth - 1, alpha, beta, true).score;
+                    
+                    if (newScore < value) {
+                        value = newScore;
+                        column = col;
+                    }
+                    beta = Math.min(beta, value);
+                    if (alpha >= beta) break; // Budama
+                }
+                return { column: column, score: value };
+            }
+        }
+
+        function evaluateBoard(board, piece) {
+            let score = 0;
+            // Merkezi kontrol et
+            for(let r=0; r<ROWS; r++) {
+                if(board[r][3] == piece) score += 4;
+            }
+            // Puan matrisi
+            for(let r=0; r<ROWS; r++) {
+                for(let c=0; c<COLS; c++) {
+                    if(board[r][c] == piece) score += SCORE_MATRIX[r][c];
+                }
+            }
+            return score;
+        }
+
+        function getValidLocations(board) {
+            let locations = [];
+            for (let c = 0; c < COLS; c++) {
+                if (board[0][c] == 0) locations.push(c);
+            }
+            return locations;
+        }
+
+        function getBestScoreMove() {
+            let maxScore = -1;
+            let bestCols = [];
+            for (let c = 0; c < COLS; c++) {
+                const r = getNextOpenRow(board, c);
+                if (r !== -1) {
+                    let currentScore = SCORE_MATRIX[r][c];
+                    if (currentScore > maxScore) {
+                        maxScore = currentScore;
+                        bestCols = [c];
+                    } else if (currentScore === maxScore) {
+                        bestCols.push(c);
+                    }
+                }
+            }
+            if (bestCols.length === 0) {
+                 for(let c=0; c<COLS; c++) if(getNextOpenRow(board, c) !== -1) return c;
+            }
+            return bestCols.length > 0 ? bestCols[Math.floor(Math.random() * bestCols.length)] : 0;
+        }
+
+        function getNextOpenRow(board, col) {
+            for (let r = ROWS - 1; r >= 0; r--) {
+                if (board[r][col] === 0) return r;
+            }
+            return -1;
+        }
+
+        function findWinningMove(player) {
+            for (let c = 0; c < COLS; c++) {
+                let r = getNextOpenRow(board, c);
+                if (r !== -1) {
+                    board[r][c] = player;
+                    if (checkWin(board, player)) {
+                        board[r][c] = 0;
+                        return c;
+                    }
+                    board[r][c] = 0;
+                }
+            }
+            return -1;
+        }
+
+        function checkWin(board, player) {
+            for (let r = 0; r < ROWS; r++)
+                for (let c = 0; c < COLS - 3; c++)
+                    if (board[r][c] == player && board[r][c+1] == player && board[r][c+2] == player && board[r][c+3] == player) return true;
+            for (let r = 0; r < ROWS - 3; r++)
+                for (let c = 0; c < COLS; c++)
+                    if (board[r][c] == player && board[r+1][c] == player && board[r+2][c] == player && board[r+3][c] == player) return true;
+            for (let r = 3; r < ROWS; r++)
+                for (let c = 0; c < COLS - 3; c++)
+                    if (board[r][c] == player && board[r-1][c+1] == player && board[r-2][c+2] == player && board[r-3][c+3] == player) return true;
+            for (let r = 0; r < ROWS - 3; r++)
+                for (let c = 0; c < COLS - 3; c++)
+                    if (board[r][c] == player && board[r+1][c+1] == player && board[r+2][c+2] == player && board[r+3][c+3] == player) return true;
+            return false;
+        }
+
+        function checkDraw(board) { return board.every(row => row.every(cell => cell !== 0)); }
+        function resetGame() { initGame(); }
+
+        initGame();
+
+    </script>
 </body>
 </html>
